@@ -43,7 +43,7 @@
 
   // Player
   const player = {
-    x: 32, y: 0, w: 14, h: 18,
+    x: 32, y: 0, w: 16, h: 24,
     vx: 0, vy: 0,
     onGround: false,
     facing: 1,
@@ -52,6 +52,8 @@
     isAttacking: false,
     attackCooldown: 0,
     shootCooldown: 0,
+    walkFrame: 0,
+    walkTimer: 0,
   };
 
   // Enemies (rats)
@@ -155,6 +157,7 @@
     player.x = 32; player.y = 0; player.vx = 0; player.vy = 0; player.onGround = false;
     player.isAttacking = false; player.attackCooldown = 0;
     player.hasGun = false; player.shootCooldown = 0;
+    player.walkFrame = 0; player.walkTimer = 0;
     enemies.length = 0; spawnRat(200, 0); spawnRat(420, 0); spawnRat(600, 0); spawnRat(650, 0); spawnRat(700, 0); spawnRat(750, 0);
     gunPickup.collected = false;
     bullets.length = 0;
@@ -185,7 +188,7 @@
       const bulletX = player.facing > 0 ? player.x + player.w : player.x - 4;
       bullets.push({
         x: bulletX,
-        y: player.y + 8,
+        y: player.y + 12, // Adjusted for taller character
         vx: player.facing * bulletSpeed,
         vy: 0,
         w: 4,
@@ -198,6 +201,18 @@
     if (player.attackCooldown > 0) player.attackCooldown--;
     if (player.attackCooldown <= 10) player.isAttacking = false;
     if (player.shootCooldown > 0) player.shootCooldown--;
+    
+    // Walking animation
+    if (Math.abs(player.vx) > 0.1 && player.onGround) {
+      player.walkTimer++;
+      if (player.walkTimer > 8) {
+        player.walkFrame = (player.walkFrame + 1) % 4;
+        player.walkTimer = 0;
+      }
+    } else {
+      player.walkFrame = 0;
+      player.walkTimer = 0;
+    }
 
     // Gravity
     player.vy += GRAVITY;
@@ -340,42 +355,57 @@
     }
 
     // player (Ethiopian character)
-    // body
-    ctx.fillStyle = "#8B4513"; // Brown skin
-    ctx.fillRect(player.x+2, player.y+4, 10, 12);
-    
-    // shorts
-    ctx.fillStyle = "#0066CC"; // Blue shorts
-    ctx.fillRect(player.x+1, player.y+12, 12, 6);
-    
     // head
-    ctx.fillStyle = "#8B4513";
-    ctx.fillRect(player.x+3, player.y-2, 8, 6);
+    ctx.fillStyle = "#8B4513"; // Brown skin
+    ctx.fillRect(player.x+4, player.y-2, 8, 8);
     
     // eyes
     ctx.fillStyle = "#000";
-    ctx.fillRect(player.x+4, player.y, 2, 2);
-    ctx.fillRect(player.x+8, player.y, 2, 2);
+    ctx.fillRect(player.x+5, player.y, 2, 2);
+    ctx.fillRect(player.x+9, player.y, 2, 2);
+    
+    // body/torso
+    ctx.fillStyle = "#8B4513";
+    ctx.fillRect(player.x+3, player.y+6, 10, 8);
+    
+    // arms
+    ctx.fillStyle = "#8B4513";
+    ctx.fillRect(player.x+1, player.y+8, 3, 6);
+    ctx.fillRect(player.x+12, player.y+8, 3, 6);
+    
+    // shorts
+    ctx.fillStyle = "#0066CC"; // Blue shorts
+    ctx.fillRect(player.x+2, player.y+14, 12, 4);
+    
+    // legs with walking animation
+    ctx.fillStyle = "#8B4513";
+    const legOffset = player.walkFrame === 1 || player.walkFrame === 3 ? 2 : 0;
+    const legHeight = player.walkFrame === 1 || player.walkFrame === 3 ? 6 : 8;
+    
+    // Left leg
+    ctx.fillRect(player.x+4, player.y+18 + legOffset, 3, legHeight);
+    // Right leg
+    ctx.fillRect(player.x+9, player.y+18 - legOffset, 3, legHeight);
     
     // stick weapon
     if (player.hasStick) {
       ctx.fillStyle = "#8B4513";
       const stickX = player.facing > 0 ? player.x + player.w : player.x - 8;
-      ctx.fillRect(stickX, player.y+6, 8, 2);
+      ctx.fillRect(stickX, player.y+10, 8, 2);
     }
     
     // gun weapon
     if (player.hasGun) {
       ctx.fillStyle = "#2C3E50";
       const gunX = player.facing > 0 ? player.x + player.w : player.x - 6;
-      ctx.fillRect(gunX, player.y+8, 6, 2);
+      ctx.fillRect(gunX, player.y+10, 6, 2);
     }
     
     // attack animation
     if (player.isAttacking) {
       ctx.fillStyle = "#FFD700";
       const attackX = player.facing > 0 ? player.x + player.w : player.x - 20;
-      ctx.fillRect(attackX, player.y+4, 20, 10);
+      ctx.fillRect(attackX, player.y+8, 20, 12);
     }
 
     ctx.restore();
